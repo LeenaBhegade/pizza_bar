@@ -15,9 +15,26 @@ class PizzaController < ApplicationController
   def create
     @pizza = Pizza.new(pizza_params)
     if @pizza.save
+      PendoTracker.track(
+        event: "pizza_created",
+        properties: {
+          pizza_id: @pizza.id.to_s,
+          pizza_name: @pizza.name,
+          ingredients: @pizza.ingredients.to_a.join(", "),
+          ingredients_count: @pizza.ingredients.to_a.length
+        }
+      )
       render json: @pizza, status: :created
     else
-      render json: @pizza.errors, status: :unprocessable_entity 
+      PendoTracker.track(
+        event: "pizza_creation_failed",
+        properties: {
+          validation_errors: @pizza.errors.full_messages.join(", "),
+          submitted_name: pizza_params[:name].to_s,
+          submitted_ingredients_count: pizza_params.fetch(:ingredients, []).length
+        }
+      )
+      render json: @pizza.errors, status: :unprocessable_entity
     end
   end
 
